@@ -1,5 +1,6 @@
 package com.fogoltor.modules.visuals;
 
+import com.fogoltor.gui.Draw;
 import com.fogoltor.gui.Theme;
 import com.fogoltor.module.Category;
 import com.fogoltor.module.Module;
@@ -21,16 +22,7 @@ public final class VignetteModule extends Module {
 
     @Override
     public void onRenderHud(GuiGraphics g, int width, int height) {
-        int edge = size.getInt();
-        float a = intensity.getFloat() / 100.0F;
         int rgb = rainbow.isEnabled() ? Theme.rainbow(0.0F) : color.getRgb();
-        g.fillGradient(0, 0, width, edge, Theme.col(rgb, a), Theme.col(rgb, 0.0F));
-        g.fillGradient(0, height - edge, width, height, Theme.col(rgb, 0.0F), Theme.col(rgb, a));
-        for (int i = 0; i < edge; i += 2) {
-            float t = 1.0F - i / (float) edge;
-            int c = Theme.col(rgb, a * t * t);
-            g.fill(i, 0, i + 2, height, c);
-            g.fill(width - i - 2, 0, width - i, height, c);
-        }
+        Draw.edgeGlow(g, width, height, rgb, intensity.getFloat() / 100.0F, size.getInt());
     }
 }

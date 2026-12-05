@@ -22,6 +22,10 @@ public final class HudModule extends Module {
     private final BooleanSetting background = add(new BooleanSetting("Background", true));
     private final BooleanSetting bars = add(new BooleanSetting("Accent bar", true));
 
+    private final List<String> cachedNames = new ArrayList<>();
+    private int[] cachedWidths = new int[0];
+    private int cacheVersion = -1;
+
     public HudModule() {
         super("HUD", "Client name, info lines and active module list", Category.HUD);
         enableByDefault();
@@ -58,23 +62,35 @@ public final class HudModule extends Module {
         }
 
         if (list.isEnabled()) {
-            List<String> names = new ArrayList<>();
-            for (Module module : Fogoltor.getInstance().getModules().getAll()) {
-                if (module.isEnabled() && module.showInList()) {
-                    names.add(module.getName());
-                }
-            }
-            names.sort((a, b) -> Draw.width(b) - Draw.width(a));
+            rebuildListCache();
             boolean right = listSide.is("Right");
             int listY = right ? 8 : y + 4;
-            int index = 0;
-            for (String name : names) {
-                int x = right ? width - Draw.width(name) - 10 : 9;
+            for (int index = 0; index < cachedNames.size(); index++) {
+                String name = cachedNames.get(index);
+                int x = right ? width - cachedWidths[index] - 10 : 9;
                 int color = rainbow.isEnabled() ? Theme.rainbow(index * 0.06F) : Theme.accent();
                 entry(g, name, x, listY, color, right);
                 listY += lineHeight;
-                index++;
             }
+        }
+    }
+
+    /** Список активних модулів перебудовується лише коли змінився стан якогось модуля. */
+    private void rebuildListCache() {
+        if (cacheVersion == Module.getStateVersion()) {
+            return;
+        }
+        cacheVersion = Module.getStateVersion();
+        cachedNames.clear();
+        for (Module module : Fogoltor.getInstance().getModules().getAll()) {
+            if (module.isEnabled() && module.showInList()) {
+                cachedNames.add(module.getName());
+            }
+        }
+        cachedNames.sort((a, b) -> Draw.width(b) - Draw.width(a));
+        cachedWidths = new int[cachedNames.size()];
+        for (int i = 0; i < cachedWidths.length; i++) {
+            cachedWidths[i] = Draw.width(cachedNames.get(i));
         }
     }
 

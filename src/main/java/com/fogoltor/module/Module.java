@@ -11,6 +11,7 @@ import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderHighlightEvent;
 import net.minecraftforge.client.event.ViewportEvent;
+import net.minecraftforge.event.entity.player.AttackEntityEvent;
 
 import java.util.ArrayList;
 import java.util.Collections;
@@ -28,6 +29,7 @@ public abstract class Module {
     private final Category category;
     private final List<Setting<?>> settings = new ArrayList<>();
     private final KeySetting bind = new KeySetting("Bind", KeySetting.NONE);
+    private static int stateVersion;
     private boolean enabled;
 
     protected Module(String name, String description, Category category) {
@@ -48,6 +50,11 @@ public abstract class Module {
 
     protected final void setDefaultKey(int key) {
         bind.setValue(key);
+    }
+
+    /** Лічильник змін стану модулів: за ним ModuleManager перебудовує кеш активних модулів. */
+    public static int getStateVersion() {
+        return stateVersion;
     }
 
     public String getName() {
@@ -79,6 +86,7 @@ public abstract class Module {
             return;
         }
         enabled = state;
+        stateVersion++;
         if (state) {
             onEnable();
         } else {
@@ -144,6 +152,15 @@ public abstract class Module {
     }
 
     protected void onDisable() {
+        // за замовчуванням нічого не робить
+    }
+
+    /** Викликається один раз після завантаження конфіга. */
+    public void onClientReady() {
+        // за замовчуванням нічого не робить
+    }
+
+    public void onAttack(AttackEntityEvent event) {
         // за замовчуванням нічого не робить
     }
 

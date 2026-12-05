@@ -56,4 +56,16 @@ public final class Draw {
             g.fill(x + i, y, x + i + step, y + h, Theme.col(rgb, 1.0F));
         }
     }
+
+    /** М'яке світіння по краях екрана. */
+    public static void edgeGlow(GuiGraphics g, int width, int height, int rgb, float alpha, int size) {
+        g.fillGradient(0, 0, width, size, Theme.col(rgb, alpha), Theme.col(rgb, 0.0F));
+        g.fillGradient(0, height - size, width, height, Theme.col(rgb, 0.0F), Theme.col(rgb, alpha));
+        for (int i = 0; i < size; i += 2) {
+            float t = 1.0F - i / (float) size;
+            int c = Theme.col(rgb, alpha * t * t);
+            g.fill(i, 0, i + 2, height, c);
+            g.fill(width - i - 2, 0, width - i, height, c);
+        }
+    }
 }

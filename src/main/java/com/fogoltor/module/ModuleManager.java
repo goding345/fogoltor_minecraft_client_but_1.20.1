@@ -2,19 +2,25 @@ package com.fogoltor.module;
 
 import com.fogoltor.modules.client.ChatTimestampsModule;
 import com.fogoltor.modules.client.InterfaceModule;
+import com.fogoltor.modules.client.PerformanceModule;
 import com.fogoltor.modules.hud.ArmorHudModule;
 import com.fogoltor.modules.hud.ClockModule;
 import com.fogoltor.modules.hud.CoordinatesModule;
 import com.fogoltor.modules.hud.CpsModule;
 import com.fogoltor.modules.hud.FpsModule;
+import com.fogoltor.modules.hud.HealthBarModule;
 import com.fogoltor.modules.hud.HudModule;
 import com.fogoltor.modules.hud.ItemCounterModule;
 import com.fogoltor.modules.hud.KeystrokesModule;
 import com.fogoltor.modules.hud.PingModule;
 import com.fogoltor.modules.hud.PotionHudModule;
 import com.fogoltor.modules.hud.SpeedModule;
+import com.fogoltor.modules.visuals.AuraModule;
 import com.fogoltor.modules.visuals.BlockOutlineModule;
+import com.fogoltor.modules.visuals.CompanionsModule;
 import com.fogoltor.modules.visuals.CrosshairModule;
+import com.fogoltor.modules.visuals.DamageFlashModule;
+import com.fogoltor.modules.visuals.KillEffectsModule;
 import com.fogoltor.modules.visuals.ViewModelModule;
 import com.fogoltor.modules.visuals.VignetteModule;
 import com.fogoltor.modules.visuals.ZoomModule;
@@ -33,6 +39,8 @@ public final class ModuleManager {
     private final List<Module> modules = new ArrayList<>();
     private final Map<Class<? extends Module>, Module> byClass = new HashMap<>();
     private final Map<Category, List<Module>> byCategory = new EnumMap<>(Category.class);
+    private Module[] active = new Module[0];
+    private int activeVersion = -1;
 
     public ModuleManager() {
         for (Category category : Category.values()) {
@@ -54,12 +62,17 @@ public final class ModuleManager {
         register(new ArmorHudModule());
         register(new PotionHudModule());
         register(new ItemCounterModule());
+        register(new HealthBarModule());
         // Visuals
         register(new ZoomModule());
         register(new CrosshairModule());
         register(new ViewModelModule());
         register(new BlockOutlineModule());
         register(new VignetteModule());
+        register(new KillEffectsModule());
+        register(new CompanionsModule());
+        register(new AuraModule());
+        register(new DamageFlashModule());
         // World
         register(new TimeChangerModule());
         register(new WeatherChangerModule());
@@ -67,12 +80,28 @@ public final class ModuleManager {
         // Client
         register(new InterfaceModule());
         register(new ChatTimestampsModule());
+        register(new PerformanceModule());
     }
 
     public void register(Module module) {
         modules.add(module);
         byClass.put(module.getClass(), module);
         byCategory.get(module.getCategory()).add(module);
+    }
+
+    /** Кешований масив увімкнених модулів (перебудовується лише при зміні стану). */
+    public Module[] active() {
+        if (activeVersion != Module.getStateVersion()) {
+            List<Module> list = new ArrayList<>();
+            for (Module module : modules) {
+                if (module.isEnabled()) {
+                    list.add(module);
+                }
+            }
+            active = list.toArray(new Module[0]);
+            activeVersion = Module.getStateVersion();
+        }
+        return active;
     }
 
     public List<Module> getAll() {

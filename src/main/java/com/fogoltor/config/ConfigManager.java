@@ -20,7 +20,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Stream;
 
-/** Конфіги лежать у <gamedir>/fogoltor/configs/*.json. */
+/** Конфіги лежать у <gamedir>/fogoltor/1.20.1/configs/*.json (окремо від версії 1.8.9). */
 public final class ConfigManager {
     private static final Gson GSON = new GsonBuilder().setPrettyPrinting().create();
     private static final String EXTENSION = ".json";
@@ -28,7 +28,7 @@ public final class ConfigManager {
     private final Path dir;
 
     public ConfigManager(Path gameDir) {
-        this.dir = gameDir.resolve("fogoltor").resolve("configs");
+        this.dir = gameDir.resolve("fogoltor").resolve("1.20.1").resolve("configs");
         try {
             Files.createDirectories(dir);
         } catch (IOException ex) {

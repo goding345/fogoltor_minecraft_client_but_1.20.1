@@ -4,6 +4,7 @@ import com.fogoltor.FogoltorMod;
 import com.fogoltor.config.ConfigManager;
 import com.fogoltor.event.ClientEvents;
 import com.fogoltor.gui.ClickGuiScreen;
+import com.fogoltor.module.Module;
 import com.fogoltor.module.ModuleManager;
 import net.minecraftforge.common.MinecraftForge;
 import net.minecraftforge.fml.loading.FMLPaths;
@@ -37,6 +38,9 @@ public final class Fogoltor {
         modules.registerDefaults();
         configs = new ConfigManager(FMLPaths.GAMEDIR.get());
         configs.load(DEFAULT_CONFIG, modules);
+        for (Module module : modules.getAll()) {
+            module.onClientReady();
+        }
         MinecraftForge.EVENT_BUS.register(new ClientEvents(modules));
 
         Runtime.getRuntime().addShutdownHook(new Thread(
