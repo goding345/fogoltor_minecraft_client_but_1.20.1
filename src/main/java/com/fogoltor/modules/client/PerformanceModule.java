@@ -1,4 +1,3 @@
-
 package com.fogoltor.modules.client;
 
 import com.fogoltor.FogoltorMod;
@@ -9,6 +8,7 @@ import com.fogoltor.setting.ModeSetting;
 import com.fogoltor.setting.NumberSetting;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
+import net.minecraft.client.AmbientOcclusionStatus;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Options;
@@ -111,12 +111,11 @@ public final class PerformanceModule extends Module {
         Options o = mc.options;
         o.renderDistance().set(Math.min(o.renderDistance().get(), renderDistance.getInt()));
         o.simulationDistance().set(Math.min(o.simulationDistance().get(), simulationDistance.getInt()));
-
         if (fastGraphics.isEnabled()) {
             o.graphicsMode().set(GraphicsStatus.FAST);
         }
         if (noSmoothLighting.isEnabled()) {
-            o.ambientOcclusion().set(false);
+            o.ambientOcclusion().set(AmbientOcclusionStatus.OFF);
         }
         if (noClouds.isEnabled()) {
             o.cloudStatus().set(CloudStatus.OFF);
@@ -126,11 +125,9 @@ public final class PerformanceModule extends Module {
         } else if (particles.is("Minimal")) {
             o.particles().set(ParticleStatus.MINIMAL);
         }
-
         if (noShadows.isEnabled()) {
             o.entityShadows().set(false);
         }
-
         o.biomeBlendRadius().set(Math.min(o.biomeBlendRadius().get(), biomeBlend.getInt()));
         o.entityDistanceScaling().set(Math.min(o.entityDistanceScaling().get(), entityDistance.getValue()));
     }
@@ -138,35 +135,26 @@ public final class PerformanceModule extends Module {
     private JsonObject capture() {
         Options o = mc.options;
         JsonObject json = new JsonObject();
-
         json.addProperty("renderDistance", o.renderDistance().get());
         json.addProperty("simulationDistance", o.simulationDistance().get());
         json.addProperty("graphics", o.graphicsMode().get().name());
-        json.addProperty("ao", o.ambientOcclusion().get());
+        json.addProperty("ao", o.ambientOcclusion().get().name());
         json.addProperty("clouds", o.cloudStatus().get().name());
         json.addProperty("particles", o.particles().get().name());
         json.addProperty("shadows", o.entityShadows().get());
         json.addProperty("blend", o.biomeBlendRadius().get());
         json.addProperty("entityScale", o.entityDistanceScaling().get());
         json.addProperty("fps", o.framerateLimit().get());
-
         return json;
     }
 
     private void restore(JsonObject json) {
         Options o = mc.options;
-
         try {
             o.renderDistance().set(json.get("renderDistance").getAsInt());
             o.simulationDistance().set(json.get("simulationDistance").getAsInt());
             o.graphicsMode().set(GraphicsStatus.valueOf(json.get("graphics").getAsString()));
-
-            String aoValue = json.get("ao").getAsString();
-            o.ambientOcclusion().set(
-                    !"OFF".equalsIgnoreCase(aoValue)
-                            && !"false".equalsIgnoreCase(aoValue)
-            );
-
+            o.ambientOcclusion().set(AmbientOcclusionStatus.valueOf(json.get("ao").getAsString()));
             o.cloudStatus().set(CloudStatus.valueOf(json.get("clouds").getAsString()));
             o.particles().set(ParticleStatus.valueOf(json.get("particles").getAsString()));
             o.entityShadows().set(json.get("shadows").getAsBoolean());
@@ -182,11 +170,9 @@ public final class PerformanceModule extends Module {
 
     private JsonObject readBackup() {
         Path path = backupFile();
-
         if (!Files.isRegularFile(path)) {
             return null;
         }
-
         try (Reader reader = Files.newBufferedReader(path, StandardCharsets.UTF_8)) {
             return JsonParser.parseReader(reader).getAsJsonObject();
         } catch (IOException | RuntimeException ex) {
@@ -197,10 +183,8 @@ public final class PerformanceModule extends Module {
 
     private void writeBackup(JsonObject json) {
         Path path = backupFile();
-
         try {
             Files.createDirectories(path.getParent());
-
             try (Writer writer = Files.newBufferedWriter(path, StandardCharsets.UTF_8)) {
                 writer.write(json.toString());
             }

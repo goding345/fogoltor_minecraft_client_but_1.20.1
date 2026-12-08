@@ -11,38 +11,42 @@ import com.fogoltor.setting.NumberSetting;
  * (шар рендера гравця), який читає ці значення.
  */
 public final class CompanionsModule extends Module {
-    private final BooleanSetting can = add(new BooleanSetting("Lit Energy can", true));
+    private final ModeSetting canPosition = add(new ModeSetting("Can position", "Back",
+            "Back", "Left shoulder", "Right shoulder", "Off"));
     private final NumberSetting canScale = add(new NumberSetting("Can size", 1.0, 0.5, 1.8, 0.05));
-    private final BooleanSetting steve = add(new BooleanSetting("Steve on shoulder", true));
-    private final ModeSetting steveSide = add(new ModeSetting("Steve side", "Left", "Left", "Right"));
-    private final NumberSetting steveScale = add(new NumberSetting("Steve size", 0.35, 0.2, 0.6, 0.05));
+    private final ModeSetting character = add(new ModeSetting("Character", "Steve",
+            "Steve", "Tsundere", "Teto", "Femboy", "Cossack", "Off"));
+    private final ModeSetting characterSide = add(new ModeSetting("Character side", "Left", "Left", "Right"));
+    private final NumberSetting characterScale = add(new NumberSetting("Character size", 0.35, 0.2, 0.6, 0.05));
     private final BooleanSetting crystal = add(new BooleanSetting("Crystal companion", true));
     private final ModeSetting crystalSide = add(new ModeSetting("Crystal side", "Right", "Left", "Right"));
     private final BooleanSetting crystalRainbow = add(new BooleanSetting("Crystal rainbow", false));
     private final NumberSetting crystalScale = add(new NumberSetting("Crystal size", 1.0, 0.5, 2.0, 0.1));
 
     public CompanionsModule() {
-        super("Companions", "3D models on your character: can, Steve, crystal", Category.VISUALS);
+        super("Companions", "3D models on your character: can, characters, crystal", Category.VISUALS);
     }
 
-    public boolean showCan() {
-        return can.isEnabled();
+    /** Back / Left shoulder / Right shoulder / Off. */
+    public String canPosition() {
+        return canPosition.getValue();
     }
 
     public float canScale() {
         return canScale.getFloat();
     }
 
-    public boolean showSteve() {
-        return steve.isEnabled();
+    /** Steve / Tsundere / Teto / Femboy / Cossack / Off. */
+    public String character() {
+        return character.getValue();
     }
 
-    public boolean steveOnLeft() {
-        return steveSide.is("Left");
+    public boolean characterOnLeft() {
+        return characterSide.is("Left");
     }
 
-    public float steveScale() {
-        return steveScale.getFloat();
+    public float characterScale() {
+        return characterScale.getFloat();
     }
 
     public boolean showCrystal() {

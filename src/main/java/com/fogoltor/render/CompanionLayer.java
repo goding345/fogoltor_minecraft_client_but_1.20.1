@@ -23,14 +23,27 @@ import org.joml.Matrix3f;
 import org.joml.Matrix4f;
 
 /**
- * Шар рендера гравця: банка Lit Energy на спині, міні-Стів на плечі та кристал-компаньйон.
+ * Шар рендера гравця: банка Lit Energy (спина або плече), міні-персонаж на плечі та кристал-компаньйон.
  * Малюється лише на вашому персонажі (вид від третьої особи).
  * Система координат моделі: початок - рівень шиї, +y вниз, спина гравця - це +z, ліва сторона - +x.
  */
 public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> {
     private static final ResourceLocation CAN_TEXTURE = new ResourceLocation("fogoltor", "textures/entity/lit_energy.png");
-    private static final ResourceLocation WHITE_TEXTURE = new ResourceLocation("fogoltor", "textures/entity/white.png");
+    static final ResourceLocation WHITE_TEXTURE = new ResourceLocation("fogoltor", "textures/entity/white.png");
     private static final ResourceLocation STEVE_TEXTURE = new ResourceLocation("textures/entity/player/wide/steve.png");
+    private static final ResourceLocation TSUNDERE_TEXTURE = new ResourceLocation("fogoltor", "textures/entity/tsundere.png");
+    private static final ResourceLocation TETO_TEXTURE = new ResourceLocation("fogoltor", "textures/entity/teto.png");
+    private static final ResourceLocation FEMBOY_TEXTURE = new ResourceLocation("fogoltor", "textures/entity/femboy.png");
+    private static final ResourceLocation COSSACK_TEXTURE = new ResourceLocation("fogoltor", "textures/entity/cossack.png");
+    private static final int HAIR_COSSACK = 0x261E1C;
+
+    private static final int HAIR_TSUNDERE = 0xF0A032;
+    private static final int HAIR_TSUNDERE_TIP = 0xDE8A24;
+    private static final int RIBBON_RED = 0xD42838;
+    private static final int HAIR_TETO = 0xCD324B;
+    private static final int HAIR_TETO_DARK = 0xB0243E;
+    private static final int HAIR_FEMBOY = 0xF2ACD4;
+    private static final int EAR_PINK = 0xFF8FB8;
 
     private static final int SEGMENTS = 28;
     private static final float CAN_RADIUS = 0.15F;
@@ -38,6 +51,7 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
     private static final float DEG_TO_RAD = (float) (Math.PI / 180.0);
 
     private final PlayerModel<AbstractClientPlayer> steve;
+    private final Dances.Frame danceFrame = new Dances.Frame();
 
     public CompanionLayer(RenderLayerParent<AbstractClientPlayer, PlayerModel<AbstractClientPlayer>> parent, EntityModelSet models) {
         super(parent);
@@ -56,16 +70,25 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
             return;
         }
 
+        String canPos = module.canPosition();
+        String character = module.character();
+        boolean charLeft = module.characterOnLeft();
+        // якщо банка і персонаж на одному плечі - персонаж пересідає на інше
+        if ((canPos.equals("Left shoulder") && charLeft) || (canPos.equals("Right shoulder") && !charLeft)) {
+            charLeft = !charLeft;
+        }
+
         poseStack.pushPose();
         if (player.isCrouching()) {
             poseStack.translate(0.0F, 0.2F, 0.0F);
             poseStack.mulPose(Axis.XP.rotation(0.5F));
         }
-        if (module.showCan()) {
-            renderCan(poseStack, buffer, light, module.canScale(), limbSwing, limbSwingAmount);
+        if (!canPos.equals("Off")) {
+            renderCan(poseStack, buffer, light, canPos, module.canScale(), limbSwing, limbSwingAmount);
         }
-        if (module.showSteve()) {
-            renderSteve(poseStack, buffer, light, module, netHeadYaw, headPitch, ageInTicks);
+        if (!character.equals("Off")) {
+            renderCharacter(poseStack, buffer, light, character, charLeft, module.characterScale(),
+                    netHeadYaw, headPitch, ageInTicks);
         }
         if (module.showCrystal()) {
             renderCrystal(poseStack, buffer, module, ageInTicks);
@@ -75,10 +98,19 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
 
     // ------------------------------------------------------------------ банка Lit Energy
 
-    private void renderCan(PoseStack ps, MultiBufferSource buffer, int light, float scale, float limbSwing, float limbSwingAmount) {
+    private void renderCan(PoseStack ps, MultiBufferSource buffer, int light, String position, float baseScale,
+                           float limbSwing, float limbSwingAmount) {
+        float scale = baseScale;
         ps.pushPose();
-        ps.translate(0.0F, 0.33F, 0.125F + CAN_RADIUS * scale + 0.02F);
-        ps.mulPose(Axis.ZP.rotationDegrees(Mth.cos(limbSwing * 0.6662F) * limbSwingAmount * 4.0F));
+        if (position.equals("Back")) {
+            ps.translate(0.0F, 0.33F, 0.125F + CAN_RADIUS * scale + 0.02F);
+            ps.mulPose(Axis.ZP.rotationDegrees(Mth.cos(limbSwing * 0.6662F) * limbSwingAmount * 4.0F));
+        } else {
+            // на плечі банка менша і стоїть вертикально на верхній грані плеча
+            float side = position.equals("Left shoulder") ? 1.0F : -1.0F;
+            scale = baseScale * 0.6F;
+            ps.translate(side * 0.40F, -CAN_HEIGHT * scale / 2.0F + 0.03F, 0.0F);
+        }
         ps.scale(scale, scale, scale);
 
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(CAN_TEXTURE));
@@ -124,28 +156,77 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
         ps.popPose();
     }
 
-    // ------------------------------------------------------------------ Стів на плечі
+    // ------------------------------------------------------------------ персонажі на плечі
 
-    private void renderSteve(PoseStack ps, MultiBufferSource buffer, int light, CompanionsModule module,
-                             float netHeadYaw, float headPitch, float ageInTicks) {
-        float s = module.steveScale();
-        float side = module.steveOnLeft() ? 1.0F : -1.0F;
+    /** Текстура персонажа за назвою (Steve за замовчуванням). */
+    static ResourceLocation textureFor(String name) {
+        return switch (name) {
+            case "Tsundere" -> TSUNDERE_TEXTURE;
+            case "Teto" -> TETO_TEXTURE;
+            case "Femboy" -> FEMBOY_TEXTURE;
+            case "Cossack" -> COSSACK_TEXTURE;
+            default -> STEVE_TEXTURE;
+        };
+    }
+
+    private void renderCharacter(PoseStack ps, MultiBufferSource buffer, int light, String name, boolean left,
+                                 float s, float netHeadYaw, float headPitch, float ageInTicks) {
+        float side = left ? 1.0F : -1.0F;
+        float sway = Mth.sin(ageInTicks * 0.1F) * 0.12F;
 
         ps.pushPose();
         ps.translate(side * 0.38F, -0.75F * s + 0.03F, 0.0F);
         ps.mulPose(Axis.YP.rotationDegrees(side * -20.0F));
         ps.scale(s, s, s);
 
+        // базова поза (скидається щокадру, бо модель спільна для всіх персонажів)
         steve.setAllVisible(true);
         steve.head.yRot = netHeadYaw * DEG_TO_RAD * 0.4F;
         steve.head.xRot = headPitch * DEG_TO_RAD * 0.4F;
+        steve.head.zRot = 0.0F;
         steve.body.xRot = 0.0F;
         steve.rightLeg.xRot = -1.4F;
         steve.leftLeg.xRot = -1.4F;
         steve.rightLeg.yRot = 0.2F;
         steve.leftLeg.yRot = -0.2F;
-        steve.rightArm.xRot = Mth.sin(ageInTicks * 0.1F) * 0.12F;
-        steve.leftArm.xRot = -Mth.sin(ageInTicks * 0.1F) * 0.12F;
+        steve.rightArm.xRot = sway;
+        steve.leftArm.xRot = -sway;
+        steve.rightArm.yRot = 0.0F;
+        steve.leftArm.yRot = 0.0F;
+        steve.rightArm.zRot = 0.0F;
+        steve.leftArm.zRot = 0.0F;
+
+        ResourceLocation texture = STEVE_TEXTURE;
+        if (name.equals("Tsundere")) {
+            texture = TSUNDERE_TEXTURE;
+            // руки схрещені на грудях
+            steve.rightArm.xRot = -0.95F;
+            steve.leftArm.xRot = -0.95F;
+            steve.rightArm.yRot = -0.52F;
+            steve.leftArm.yRot = 0.52F;
+            steve.head.zRot = 0.08F * side;
+        } else if (name.equals("Teto")) {
+            texture = TETO_TEXTURE;
+            // махає рукою
+            steve.rightArm.xRot = -2.6F + Mth.sin(ageInTicks * 0.35F) * 0.35F;
+        } else if (name.equals("Femboy")) {
+            texture = FEMBOY_TEXTURE;
+            steve.head.zRot = -0.12F * side;
+        } else if (name.equals("Cossack")) {
+            texture = COSSACK_TEXTURE;
+            // руки в боки
+            steve.rightArm.zRot = 0.55F;
+            steve.leftArm.zRot = -0.55F;
+            steve.rightArm.xRot = 0.2F;
+            steve.leftArm.xRot = 0.2F;
+        }
+
+        if (Dances.shoulderActive()) {
+            Dances.apply(steve, Dances.shoulderName(), Dances.shoulderTime(), danceFrame);
+            ps.translate(danceFrame.dx, danceFrame.dy, 0.0F);
+            ps.mulPose(Axis.YP.rotation(danceFrame.yaw));
+        }
+
         steve.hat.copyFrom(steve.head);
         steve.jacket.copyFrom(steve.body);
         steve.leftPants.copyFrom(steve.leftLeg);
@@ -153,9 +234,82 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
         steve.leftSleeve.copyFrom(steve.leftArm);
         steve.rightSleeve.copyFrom(steve.rightArm);
 
-        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(STEVE_TEXTURE));
+        VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(texture));
         steve.renderToBuffer(ps, vc, light, OverlayTexture.NO_OVERLAY, 1.0F, 1.0F, 1.0F, 1.0F);
+
+        if (!name.equals("Steve")) {
+            ps.pushPose();
+            steve.head.translateAndRotate(ps);
+            VertexConsumer solid = buffer.getBuffer(RenderType.entityCutoutNoCull(WHITE_TEXTURE));
+            renderHairExtras(ps.last(), solid, name, light);
+            ps.popPose();
+        }
         ps.popPose();
+    }
+
+    /** Хвостики, дрилі, котячі вушка та оселедець. Координати в пікселях відносно голови (1 піксель = 1/16 блока). */
+    static void renderHairExtras(PoseStack.Pose pose, VertexConsumer vc, String name, int light) {
+        for (int i = 0; i < 2; i++) {
+            float sx = i == 0 ? 1.0F : -1.0F;
+            if (name.equals("Tsundere")) {
+                box(vc, pose, sx * 5.0F, -7.6F, 1.0F, 2.6F, 2.0F, 2.6F, RIBBON_RED, light);
+                box(vc, pose, sx * 5.2F, -3.6F, 1.0F, 2.2F, 7.0F, 2.2F, HAIR_TSUNDERE, light);
+                box(vc, pose, sx * 5.2F, 1.4F, 1.2F, 2.0F, 4.0F, 2.0F, HAIR_TSUNDERE, light);
+                box(vc, pose, sx * 5.2F, 4.4F, 1.2F, 1.5F, 2.2F, 1.5F, HAIR_TSUNDERE_TIP, light);
+            } else if (name.equals("Teto")) {
+                box(vc, pose, sx * 5.5F, -5.0F, 1.0F, 3.2F, 4.0F, 3.2F, HAIR_TETO, light);
+                box(vc, pose, sx * 5.9F, -1.0F, 1.2F, 2.8F, 4.0F, 2.8F, HAIR_TETO_DARK, light);
+                box(vc, pose, sx * 6.2F, 3.0F, 1.4F, 2.2F, 4.0F, 2.2F, HAIR_TETO, light);
+                box(vc, pose, sx * 6.4F, 6.0F, 1.5F, 1.6F, 3.0F, 1.6F, HAIR_TETO_DARK, light);
+            } else if (name.equals("Femboy")) {
+                box(vc, pose, sx * 2.6F, -9.3F, -0.5F, 2.8F, 2.6F, 1.2F, HAIR_FEMBOY, light);
+                box(vc, pose, sx * 2.6F, -11.1F, -0.5F, 1.6F, 1.4F, 1.0F, HAIR_FEMBOY, light);
+                box(vc, pose, sx * 2.6F, -9.2F, -1.2F, 1.4F, 1.5F, 0.4F, EAR_PINK, light);
+            }
+        }
+        if (name.equals("Cossack")) {
+            renderCossackExtras(pose, vc, light);
+        }
+    }
+
+    /** Оселедець козака: чуб на тімені та пасмо, що спадає вбік. */
+    private static void renderCossackExtras(PoseStack.Pose pose, VertexConsumer vc, int light) {
+        box(vc, pose, 0.0F, -8.8F, 0.5F, 2.4F, 1.6F, 2.4F, HAIR_COSSACK, light);
+        box(vc, pose, 3.4F, -7.2F, -0.2F, 1.3F, 3.0F, 1.3F, HAIR_COSSACK, light);
+        box(vc, pose, 3.8F, -4.6F, -0.2F, 1.1F, 3.0F, 1.1F, HAIR_COSSACK, light);
+        box(vc, pose, 4.0F, -2.2F, -0.2F, 0.9F, 2.2F, 0.9F, HAIR_COSSACK, light);
+    }
+
+    /** Суцільний паралелепіпед із центром (cx, cy, cz) і розмірами (sx, sy, sz) у пікселях. */
+    private static void box(VertexConsumer vc, PoseStack.Pose pose, float cx, float cy, float cz,
+                            float sx, float sy, float sz, int rgb, int light) {
+        Matrix4f mat = pose.pose();
+        Matrix3f nrm = pose.normal();
+        float x0 = (cx - sx / 2.0F) / 16.0F;
+        float x1 = (cx + sx / 2.0F) / 16.0F;
+        float y0 = (cy - sy / 2.0F) / 16.0F;
+        float y1 = (cy + sy / 2.0F) / 16.0F;
+        float z0 = (cz - sz / 2.0F) / 16.0F;
+        float z1 = (cz + sz / 2.0F) / 16.0F;
+        int r = (rgb >> 16) & 255;
+        int g = (rgb >> 8) & 255;
+        int b = rgb & 255;
+        quad(vc, mat, nrm, x1, y0, z0, x1, y1, z0, x1, y1, z1, x1, y0, z1, 1.0F, 0.0F, 0.0F, r, g, b, light);
+        quad(vc, mat, nrm, x0, y0, z1, x0, y1, z1, x0, y1, z0, x0, y0, z0, -1.0F, 0.0F, 0.0F, r, g, b, light);
+        quad(vc, mat, nrm, x0, y1, z0, x0, y1, z1, x1, y1, z1, x1, y1, z0, 0.0F, 1.0F, 0.0F, r, g, b, light);
+        quad(vc, mat, nrm, x0, y0, z1, x0, y0, z0, x1, y0, z0, x1, y0, z1, 0.0F, -1.0F, 0.0F, r, g, b, light);
+        quad(vc, mat, nrm, x0, y0, z1, x1, y0, z1, x1, y1, z1, x0, y1, z1, 0.0F, 0.0F, 1.0F, r, g, b, light);
+        quad(vc, mat, nrm, x1, y0, z0, x0, y0, z0, x0, y1, z0, x1, y1, z0, 0.0F, 0.0F, -1.0F, r, g, b, light);
+    }
+
+    private static void quad(VertexConsumer vc, Matrix4f mat, Matrix3f nrm,
+                             float ax, float ay, float az, float bx, float by, float bz,
+                             float cx, float cy, float cz, float dx, float dy, float dz,
+                             float nx, float ny, float nz, int r, int g, int b, int light) {
+        vert(vc, mat, nrm, ax, ay, az, 0.5F, 0.5F, r, g, b, 255, light, nx, ny, nz);
+        vert(vc, mat, nrm, bx, by, bz, 0.5F, 0.5F, r, g, b, 255, light, nx, ny, nz);
+        vert(vc, mat, nrm, cx, cy, cz, 0.5F, 0.5F, r, g, b, 255, light, nx, ny, nz);
+        vert(vc, mat, nrm, dx, dy, dz, 0.5F, 0.5F, r, g, b, 255, light, nx, ny, nz);
     }
 
     // ------------------------------------------------------------------ кристал

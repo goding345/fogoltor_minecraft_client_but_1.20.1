@@ -1,44 +1,59 @@
 # fogoltor (Minecraft 1.20.1, Forge)
 
-Візуальний клієнт: сучасне ClickGUI, HUD та косметичні модулі. Працює лише на вашому клієнті, на сервер ставити нічого не потрібно.
-У ньому немає функцій, що дають нечесну перевагу (ESP, X-Ray, автоатаки тощо).
+Візуальний клієнт: сучасне ClickGUI, HUD, візуальні ефекти, 3D-моделі на персонажі й оптимізація FPS.
+Працює лише на вашому клієнті, на сервер ставити нічого не потрібно.
+Немає функцій, що дають нечесну перевагу (ESP, X-Ray, автоатаки тощо).
 
-**Потрібно:** Minecraft 1.20.1 + Forge 47.x (рекомендовано 47.2.0 і новіше), Java 17.
+**Потрібно:** Minecraft 1.20.1 + Forge 47.x (рекомендовано 47.2.0+), Java 17.
 
 ## Збірка через GitHub Actions
 
-1. Залийте вміст цієї папки в корінь нового репозиторію (build.gradle має бути в корені).
-2. Папка `.github` часто не завантажується через браузер. Якщо її немає в репозиторії:
-   **Add file → Create new file**, назва `.github/workflows/build.yml`, вставте вміст файлу `workflow-build.yml`.
-3. Вкладка **Actions** → **Build fogoltor** → за кілька хвилин у **Artifacts** з'явиться `fogoltor` з jar.
-4. Покладіть `fogoltor-1.0.0.jar` у `.minecraft/mods` і запускайте профіль Forge 1.20.1.
+1. Залийте вміст цієї папки в корінь репозиторію (build.gradle має бути в корені).
+2. Якщо немає папки `.github`: Add file → Create new file → `.github/workflows/build.yml`, вставте вміст `workflow-build.yml`.
+3. Вкладка **Actions** → **Build fogoltor** → у **Artifacts** з'явиться jar. Покладіть його в `.minecraft/mods`.
 
 ## Керування
 
 | Дія | Як |
 |---|---|
-| Відкрити / закрити меню | **Right Shift** (змінюється: Client → Interface → Bind) |
-| Вибрати модуль | клік по картці |
-| Увімкнути / вимкнути | перемикач справа на картці |
-| Прокрутка колонки | колесо миші |
-| Клавіша модуля | у налаштуваннях модуля рядок **Bind** (Esc - скасувати, Del/Backspace - очистити) |
-| Конфіги | вкладка **Configs**: введіть назву, Enter; Load / Save / Del |
+| Відкрити / закрити меню | **Right Shift** (Client → Interface → Bind) |
+| Вибрати модуль | клік по картці; перемикач справа вмикає/вимикає |
+| Клавіша модуля | рядок **Bind** у налаштуваннях модуля (Esc - скасувати, Del - очистити) |
+| Конфіги | вкладка **Configs** |
 
-Конфіги: `.minecraft/fogoltor/configs/*.json`. Конфіг `default` зберігається автоматично.
+Конфіги: `.minecraft/fogoltor/1.20.1/configs/*.json` (окремо від версії 1.8.9, щоб клавіші не змішувались).
 
 ## Модулі
 
 | Вкладка | Модулі |
 |---|---|
-| HUD | HUD (watermark, список модулів), FPS, Ping, Coordinates, Speed, Clock, CPS, Keystrokes, Armor HUD, Potion HUD, Item Counter |
-| Visuals | Zoom, Crosshair, View Model, Block Outline, Vignette |
-| World | Time Changer, Weather Changer, Fog Color (усе лише візуально на вашому клієнті) |
-| Client | Interface (колір, заокруглення, прозорість, анімації), Chat Timestamps |
+| HUD | HUD, FPS, Ping, Coordinates, Speed, Clock, CPS, Keystrokes, Armor HUD, Potion HUD, Item Counter, Health Bar |
+| Visuals | Zoom, Crosshair, View Model, Block Outline, Vignette, **Kill Effects**, **Companions**, Aura, Damage Flash |
+| World | Time Changer, Weather Changer, Fog Color |
+| Client | Interface, Chat Timestamps, **Performance** |
+
+### Kill Effects
+Коли гине ціль, по якій ви щойно вдарили (до 8 с), на її місці з'являється **повнорозмірний танцюрист** (3D-модель, не частинки гри), який танцює кілька секунд.
+- **Dancer:** Cossack (козак у вишиванці та шароварах), Steve, Tsundere, Teto, Femboy або Companion (той, що у вас на плечі).
+- **Dance:** Hopak (гопак: стрибки, присядка з викидом ніг, оберти), Disco, Robot, Twirl, Shuffle, Wave, Swing, Random.
+- **Shoulder character dances:** персонаж на вашому плечі теж танцює той самий танець.
+- Окремо можна додати ванільні частинки (Effect), спалах країв екрана, спливаюче повідомлення з серією вбивств і звук.
+
+### Companions
+3D-моделі на вашому персонажі (видно від третьої особи, F5):
+- банка **Lit Energy** (текстура зроблена з вашого фото): положення **Back** (спина), **Left shoulder**, **Right shoulder** або Off;
+- **персонаж на плечі**: Steve, Tsundere (хвостики, бант, схрещені руки), Teto (червоні дрилі, махає рукою), Femboy (котячі вушка, худі), Cossack (оселедець, вишиванка, руки в боки), або Off;
+- **кристал** з акцентним кольором, що обертається над плечем.
+Розмір і бік налаштовуються окремо. Якщо банка і персонаж на одному плечі, персонаж сам пересідає на інше.
+Моделі Teto, Tsundere і Femboy намальовані процедурно в стилі чібі (Teto - у стилі фанатської інтерпретації).
+
+### Performance
+Знижує важкі відео-налаштування (дальність, графіка, хмари, тіні, частинки, змішування біомів, дальність сутностей)
+і обмежує FPS, коли вікно неактивне. Після вимкнення все повертається. Оригінальні значення зберігаються у файлі,
+тому навіть якщо гру закрили при увімкненому модулі, вони відновляться при наступному запуску.
+Також диспетчер подій тримає кешований масив активних модулів, а список модулів на HUD перебудовується лише при зміні стану.
 
 ## Як додати модуль
 
-1. Створіть клас, що успадковує `Module` (див. `modules/visuals/VignetteModule.java`).
+1. Створіть клас, що успадковує `Module` (приклад: `modules/visuals/DamageFlashModule.java`).
 2. Додайте рядок у `ModuleManager.registerDefaults()`.
-
-Хуки: `onTick`, `onRenderHud`, `onOverlayPre`, `onChat`, `onComputeFov`, `onFogColor`, `onRenderHand`, `onBlockHighlight`, `getHudText`.
-Типи налаштувань: `BooleanSetting`, `NumberSetting`, `ModeSetting`, `KeySetting`, `ColorSetting` - з'являються в меню та конфігах автоматично.

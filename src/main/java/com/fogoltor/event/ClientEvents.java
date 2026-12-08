@@ -11,6 +11,7 @@ import net.minecraftforge.client.event.RenderGuiEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderHighlightEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.TickEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
@@ -104,6 +105,13 @@ public final class ClientEvents {
     public void onBlockHighlight(RenderHighlightEvent.Block event) {
         for (Module module : modules.active()) {
             module.onBlockHighlight(event);
+        }
+    }
+
+    @SubscribeEvent
+    public void onRenderLevel(RenderLevelStageEvent event) {
+        for (Module module : modules.active()) {
+            module.onRenderWorld(event);
         }
     }
 

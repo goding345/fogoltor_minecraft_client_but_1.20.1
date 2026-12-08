@@ -10,6 +10,7 @@ import net.minecraftforge.client.event.ClientChatReceivedEvent;
 import net.minecraftforge.client.event.RenderGuiOverlayEvent;
 import net.minecraftforge.client.event.RenderHandEvent;
 import net.minecraftforge.client.event.RenderHighlightEvent;
+import net.minecraftforge.client.event.RenderLevelStageEvent;
 import net.minecraftforge.client.event.ViewportEvent;
 import net.minecraftforge.event.entity.player.AttackEntityEvent;
 
@@ -189,6 +190,10 @@ public abstract class Module {
     }
 
     public void onRenderHand(RenderHandEvent event) {
+        // за замовчуванням нічого не робить
+    }
+
+    public void onRenderWorld(RenderLevelStageEvent event) {
         // за замовчуванням нічого не робить
     }
 
