@@ -17,9 +17,7 @@ import net.minecraft.sounds.SoundEvent;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.util.RandomSource;
 import net.minecraft.world.entity.Entity;
-import net.minecraft.world.entity.EntityType;
 import net.minecraft.world.entity.LivingEntity;
-import net.minecraft.world.entity.LightningBolt;
 import net.minecraft.world.entity.player.Player;
 import com.fogoltor.render.DancerRenderer;
 import com.fogoltor.render.Dances;
@@ -85,7 +83,6 @@ public final class KillEffectsModule extends Module {
     private long popupTime = -100000L;
     private long flashTime = -100000L;
     private String popupName = "";
-    private int lightningCounter;
 
     public KillEffectsModule() {
         super("Kill Effects", "Particles, flash and popup when you kill a target", Category.VISUALS);
@@ -228,16 +225,21 @@ public final class KillEffectsModule extends Module {
                 }
             }
             case "Lightning" -> {
-                LightningBolt bolt = EntityType.LIGHTNING_BOLT.create(mc.level);
-                if (bolt != null) {
-                    bolt.moveTo(x, y, z);
-                    bolt.setVisualOnly(true);
-                    mc.level.addEntity(1_900_000 + (lightningCounter++ % 1000), bolt);
+                // зигзагоподібна «блискавка» з частинок згори донизу
+                double bx = x + random.nextGaussian() * 0.3;
+                double bz = z + random.nextGaussian() * 0.3;
+                for (double by = y + 14.0; by >= y; by -= 0.35) {
+                    bx += random.nextGaussian() * 0.18;
+                    bz += random.nextGaussian() * 0.18;
+                    particle(ParticleTypes.END_ROD, bx, by, bz, 0.0, 0.0, 0.0);
+                    particle(ParticleTypes.ELECTRIC_SPARK, bx, by, bz, 0.0, 0.0, 0.0);
                 }
+                particle(ParticleTypes.FLASH, x, y + 1.0, z, 0.0, 0.0, 0.0);
                 for (int i = 0; i < n / 2; i++) {
                     double[] dir = randomDirection(random);
                     particle(ParticleTypes.ELECTRIC_SPARK, x, cy, z, dir[0] * 0.4, dir[1] * 0.4, dir[2] * 0.4);
                 }
+                play(SoundEvents.LIGHTNING_BOLT_THUNDER, 1.0F);
             }
             default -> {
                 // невідомий режим: нічого не робимо

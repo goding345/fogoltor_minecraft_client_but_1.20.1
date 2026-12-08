@@ -8,7 +8,6 @@ import com.fogoltor.setting.ModeSetting;
 import com.fogoltor.setting.NumberSetting;
 import com.google.gson.JsonObject;
 import com.google.gson.JsonParser;
-import net.minecraft.client.AmbientOcclusionStatus;
 import net.minecraft.client.CloudStatus;
 import net.minecraft.client.GraphicsStatus;
 import net.minecraft.client.Options;
@@ -115,7 +114,7 @@ public final class PerformanceModule extends Module {
             o.graphicsMode().set(GraphicsStatus.FAST);
         }
         if (noSmoothLighting.isEnabled()) {
-            o.ambientOcclusion().set(AmbientOcclusionStatus.OFF);
+            o.ambientOcclusion().set(false);
         }
         if (noClouds.isEnabled()) {
             o.cloudStatus().set(CloudStatus.OFF);
@@ -138,7 +137,7 @@ public final class PerformanceModule extends Module {
         json.addProperty("renderDistance", o.renderDistance().get());
         json.addProperty("simulationDistance", o.simulationDistance().get());
         json.addProperty("graphics", o.graphicsMode().get().name());
-        json.addProperty("ao", o.ambientOcclusion().get().name());
+        json.addProperty("ao", o.ambientOcclusion().get());
         json.addProperty("clouds", o.cloudStatus().get().name());
         json.addProperty("particles", o.particles().get().name());
         json.addProperty("shadows", o.entityShadows().get());
@@ -154,7 +153,7 @@ public final class PerformanceModule extends Module {
             o.renderDistance().set(json.get("renderDistance").getAsInt());
             o.simulationDistance().set(json.get("simulationDistance").getAsInt());
             o.graphicsMode().set(GraphicsStatus.valueOf(json.get("graphics").getAsString()));
-            o.ambientOcclusion().set(AmbientOcclusionStatus.valueOf(json.get("ao").getAsString()));
+            o.ambientOcclusion().set(json.get("ao").getAsBoolean());
             o.cloudStatus().set(CloudStatus.valueOf(json.get("clouds").getAsString()));
             o.particles().set(ParticleStatus.valueOf(json.get("particles").getAsString()));
             o.entityShadows().set(json.get("shadows").getAsBoolean());
