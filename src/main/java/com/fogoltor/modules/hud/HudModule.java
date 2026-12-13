@@ -49,7 +49,7 @@ public final class HudModule extends Module {
             y += lineHeight;
         }
         if (info.isEnabled()) {
-            for (Module module : Fogoltor.getInstance().getModules().getAll()) {
+            for (Module module : Fogoltor.getInstance().getModules().active()) {
                 if (!module.isEnabled()) {
                     continue;
                 }
@@ -98,11 +98,11 @@ public final class HudModule extends Module {
         int textWidth = Draw.width(text);
         int h = mc.font.lineHeight + 4;
         if (background.isEnabled()) {
-            Draw.round(g, x - 4, y - 2, textWidth + 8, h, 3, Theme.col(0x000000, 0.5F));
+            Draw.hudRound(g, x - 4, y - 2, textWidth + 8, h, 3, Theme.col(0x000000, 0.5F));
         }
         if (bars.isEnabled()) {
             int barX = barRight ? x + textWidth + 4 : x - 7;
-            Draw.round(g, barX, y - 2, 2, h, 1, Theme.col(rgb, 1.0F));
+            Draw.hudRound(g, barX, y - 2, 2, h, 1, Theme.col(rgb, 1.0F));
         }
         Draw.textShadow(g, text, x, y, Theme.col(rgb, 1.0F));
     }

@@ -1,5 +1,6 @@
 package com.fogoltor.render;
 
+import com.fogoltor.core.Quality;
 import com.mojang.blaze3d.vertex.PoseStack;
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import com.mojang.math.Axis;
@@ -52,7 +53,8 @@ public final class DancerRenderer {
     }
 
     public static void spawn(String character, String dance, double x, double y, double z, float seconds, float scale) {
-        if (ACTIVE.size() >= 6) {
+        int max = Quality.low() ? 2 : (Quality.medium() ? 4 : 6);
+        while (ACTIVE.size() >= max) {
             ACTIVE.remove(0);
         }
         ACTIVE.add(new Dancer(character, dance, x, y, z, seconds, scale));
@@ -109,7 +111,7 @@ public final class DancerRenderer {
             ps.scale(scale, scale, scale);
             ps.translate(0.0F, -1.501F, 0.0F);
 
-            model.setAllVisible(true);
+            CompanionLayer.styleVisibility(model, d.character);
             Dances.apply(model, d.dance, age, FRAME);
             ps.translate(FRAME.dx, FRAME.dy, 0.0F);
             ps.mulPose(Axis.YP.rotation(FRAME.yaw));

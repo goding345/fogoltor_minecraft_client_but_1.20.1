@@ -38,7 +38,7 @@ public final class KeystrokesModule extends Module {
 
     private void key(GuiGraphics g, String label, int x, int y, int w, int h, boolean down) {
         int fill = down ? Theme.accent() : 0x000000;
-        Draw.round(g, x, y, w, h, 4, Theme.col(fill, down ? 0.95F : 0.5F));
+        Draw.hudRound(g, x, y, w, h, 4, Theme.col(fill, down ? 0.95F : 0.5F));
         int textColor = down ? Theme.col(0x0B0C0E, 1.0F) : Theme.col(Theme.TEXT, 1.0F);
         Draw.centered(g, label, x + w / 2, y + (h - mc.font.lineHeight) / 2 + 1, textColor);
     }

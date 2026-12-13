@@ -15,6 +15,7 @@ public final class CpsModule extends Module {
     private final Deque<Long> right = new ArrayDeque<>();
     private boolean wasLeft;
     private boolean wasRight;
+    private String text;
 
     public CpsModule() {
         super("CPS", "Shows your clicks per second", Category.HUD);
@@ -25,6 +26,7 @@ public final class CpsModule extends Module {
         return false;
     }
 
+    /** Натискання відстежуються щокадру (точніше), а рядок будується раз на тік. */
     @Override
     public void onRenderHud(GuiGraphics g, int width, int height) {
         boolean isLeft = mc.screen == null && mc.mouseHandler.isLeftPressed();
@@ -49,6 +51,12 @@ public final class CpsModule extends Module {
     }
 
     @Override
+    public void onTick() {
+        String result = "CPS: " + count(left);
+        text = showRight.isEnabled() ? result + " | " + count(right) : result;
+    }
+
+    @Override
     protected void onDisable() {
         left.clear();
         right.clear();
@@ -56,7 +64,6 @@ public final class CpsModule extends Module {
 
     @Override
     public String getHudText() {
-        String text = "CPS: " + count(left);
-        return showRight.isEnabled() ? text + " | " + count(right) : text;
+        return text;
     }
 }

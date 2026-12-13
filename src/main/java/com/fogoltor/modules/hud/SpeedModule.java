@@ -7,10 +7,10 @@ import net.minecraft.client.player.LocalPlayer;
 
 import java.util.Locale;
 
-/** Показує поточну швидкість у блоках за секунду. */
+/** Показує поточну швидкість у блоках за секунду (текст оновлюється раз на тік). */
 public final class SpeedModule extends Module {
     private final BooleanSetting vertical = add(new BooleanSetting("Include vertical", false));
-    private double speed;
+    private String text;
 
     public SpeedModule() {
         super("Speed", "Shows your movement speed in blocks per second", Category.HUD);
@@ -27,11 +27,12 @@ public final class SpeedModule extends Module {
         double dx = player.getX() - player.xo;
         double dy = vertical.isEnabled() ? player.getY() - player.yo : 0.0;
         double dz = player.getZ() - player.zo;
-        speed = Math.sqrt(dx * dx + dy * dy + dz * dz) * 20.0;
+        double speed = Math.sqrt(dx * dx + dy * dy + dz * dz) * 20.0;
+        text = String.format(Locale.ROOT, "Speed: %.2f b/s", speed);
     }
 
     @Override
     public String getHudText() {
-        return mc.player == null ? null : String.format(Locale.ROOT, "Speed: %.2f b/s", speed);
+        return text;
     }
 }

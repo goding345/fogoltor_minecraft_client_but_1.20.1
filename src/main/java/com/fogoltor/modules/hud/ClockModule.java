@@ -12,6 +12,9 @@ public final class ClockModule extends Module {
     private static final DateTimeFormatter LONG = DateTimeFormatter.ofPattern("HH:mm:ss");
 
     private final BooleanSetting seconds = add(new BooleanSetting("Seconds", false));
+    private long lastKey = -1L;
+    private boolean lastSeconds;
+    private String text;
 
     public ClockModule() {
         super("Clock", "Shows your real-world time", Category.HUD);
@@ -22,8 +25,16 @@ public final class ClockModule extends Module {
         return false;
     }
 
+    /** Рядок перебудовується лише коли змінилась секунда (або хвилина). */
     @Override
     public String getHudText() {
-        return "Time: " + LocalTime.now().format(seconds.isEnabled() ? LONG : SHORT);
+        boolean withSeconds = seconds.isEnabled();
+        long key = System.currentTimeMillis() / (withSeconds ? 1000L : 60000L);
+        if (text == null || key != lastKey || withSeconds != lastSeconds) {
+            lastKey = key;
+            lastSeconds = withSeconds;
+            text = "Time: " + LocalTime.now().format(withSeconds ? LONG : SHORT);
+        }
+        return text;
     }
 }

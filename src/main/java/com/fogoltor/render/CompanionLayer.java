@@ -1,6 +1,7 @@
 package com.fogoltor.render;
 
 import com.fogoltor.core.Fogoltor;
+import com.fogoltor.core.Quality;
 import com.fogoltor.gui.Theme;
 import com.fogoltor.modules.visuals.CompanionsModule;
 import com.mojang.blaze3d.vertex.PoseStack;
@@ -49,6 +50,16 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
     private static final float CAN_RADIUS = 0.15F;
     private static final float CAN_HEIGHT = 0.62F;
     private static final float DEG_TO_RAD = (float) (Math.PI / 180.0);
+    private static final float[] SIN = new float[SEGMENTS + 1];
+    private static final float[] COS = new float[SEGMENTS + 1];
+
+    static {
+        for (int i = 0; i <= SEGMENTS; i++) {
+            float angle = i / (float) SEGMENTS * Mth.TWO_PI - Mth.PI;
+            SIN[i] = Mth.sin(angle);
+            COS[i] = Mth.cos(angle);
+        }
+    }
 
     private final PlayerModel<AbstractClientPlayer> steve;
     private final Dances.Frame danceFrame = new Dances.Frame();
@@ -84,11 +95,10 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
             poseStack.mulPose(Axis.XP.rotation(0.5F));
         }
         if (!canPos.equals("Off")) {
-            renderCan(poseStack, buffer, light, canPos, module.canScale(), limbSwing, limbSwingAmount);
+            renderCan(poseStack, buffer, light, canPos, module, limbSwing, limbSwingAmount);
         }
         if (!character.equals("Off")) {
-            renderCharacter(poseStack, buffer, light, character, charLeft, module.characterScale(),
-                    netHeadYaw, headPitch, ageInTicks);
+            renderCharacter(poseStack, buffer, light, character, charLeft, module, netHeadYaw, headPitch, ageInTicks);
         }
         if (module.showCrystal()) {
             renderCrystal(poseStack, buffer, module, ageInTicks);
@@ -98,18 +108,20 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
 
     // ------------------------------------------------------------------ банка Lit Energy
 
-    private void renderCan(PoseStack ps, MultiBufferSource buffer, int light, String position, float baseScale,
+    private void renderCan(PoseStack ps, MultiBufferSource buffer, int light, String position, CompanionsModule module,
                            float limbSwing, float limbSwingAmount) {
+        float baseScale = module.canScale();
         float scale = baseScale;
         ps.pushPose();
         if (position.equals("Back")) {
-            ps.translate(0.0F, 0.33F, 0.125F + CAN_RADIUS * scale + 0.02F);
+            ps.translate(module.canOffsetX(), 0.33F + module.canOffsetY(), 0.125F + CAN_RADIUS * scale + 0.02F + module.canOffsetZ());
             ps.mulPose(Axis.ZP.rotationDegrees(Mth.cos(limbSwing * 0.6662F) * limbSwingAmount * 4.0F));
         } else {
             // на плечі банка менша і стоїть вертикально на верхній грані плеча
             float side = position.equals("Left shoulder") ? 1.0F : -1.0F;
             scale = baseScale * 0.6F;
-            ps.translate(side * 0.40F, -CAN_HEIGHT * scale / 2.0F + 0.03F, 0.0F);
+            ps.translate(side * (0.40F + module.canOffsetX()), -CAN_HEIGHT * scale / 2.0F + 0.03F + module.canOffsetY(),
+                    module.canOffsetZ());
         }
         ps.scale(scale, scale, scale);
 
@@ -120,18 +132,22 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
         float top = -CAN_HEIGHT / 2.0F;
         float bottom = CAN_HEIGHT / 2.0F;
 
-        for (int i = 0; i < SEGMENTS; i++) {
-            float a0 = i / (float) SEGMENTS * Mth.TWO_PI - Mth.PI;
-            float a1 = (i + 1) / (float) SEGMENTS * Mth.TWO_PI - Mth.PI;
-            float x0 = -CAN_RADIUS * Mth.sin(a0);
-            float z0 = CAN_RADIUS * Mth.cos(a0);
-            float x1 = -CAN_RADIUS * Mth.sin(a1);
-            float z1 = CAN_RADIUS * Mth.cos(a1);
+        int step = Quality.low() ? 2 : 1;
+        for (int i = 0; i < SEGMENTS; i += step) {
+            int j = Math.min(SEGMENTS, i + step);
+            float x0 = -CAN_RADIUS * SIN[i];
+            float z0 = CAN_RADIUS * COS[i];
+            float x1 = -CAN_RADIUS * SIN[j];
+            float z1 = CAN_RADIUS * COS[j];
             float u0 = i / (float) SEGMENTS * 0.75F;
-            float u1 = (i + 1) / (float) SEGMENTS * 0.75F;
-            float am = (a0 + a1) * 0.5F;
-            float nx = -Mth.sin(am);
-            float nz = Mth.cos(am);
+            float u1 = j / (float) SEGMENTS * 0.75F;
+            float nx = -(SIN[i] + SIN[j]) * 0.5F;
+            float nz = (COS[i] + COS[j]) * 0.5F;
+            float len = Mth.sqrt(nx * nx + nz * nz);
+            if (len > 1.0E-4F) {
+                nx /= len;
+                nz /= len;
+            }
 
             vert(vc, mat, nrm, x0, top, z0, u0, 0.0F, 255, 255, 255, 255, light, nx, 0.0F, nz);
             vert(vc, mat, nrm, x0, bottom, z0, u0, 1.0F, 255, 255, 255, 255, light, nx, 0.0F, nz);
@@ -139,10 +155,10 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
             vert(vc, mat, nrm, x1, top, z1, u1, 0.0F, 255, 255, 255, 255, light, nx, 0.0F, nz);
 
             // кришки: верхня (v 0..0.5) і нижня (v 0.5..1)
-            float c0 = 0.875F + Mth.cos(a0) * 0.125F;
-            float d0 = Mth.sin(a0);
-            float c1 = 0.875F + Mth.cos(a1) * 0.125F;
-            float d1 = Mth.sin(a1);
+            float c0 = 0.875F + COS[i] * 0.125F;
+            float d0 = SIN[i];
+            float c1 = 0.875F + COS[j] * 0.125F;
+            float d1 = SIN[j];
             vert(vc, mat, nrm, 0.0F, top, 0.0F, 0.875F, 0.25F, 255, 255, 255, 255, light, 0.0F, -1.0F, 0.0F);
             vert(vc, mat, nrm, x0, top, z0, c0, 0.25F + d0 * 0.25F, 255, 255, 255, 255, light, 0.0F, -1.0F, 0.0F);
             vert(vc, mat, nrm, x1, top, z1, c1, 0.25F + d1 * 0.25F, 255, 255, 255, 255, light, 0.0F, -1.0F, 0.0F);
@@ -170,17 +186,20 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
     }
 
     private void renderCharacter(PoseStack ps, MultiBufferSource buffer, int light, String name, boolean left,
-                                 float s, float netHeadYaw, float headPitch, float ageInTicks) {
+                                 CompanionsModule module, float netHeadYaw, float headPitch, float ageInTicks) {
+        float s = module.characterScale();
         float side = left ? 1.0F : -1.0F;
         float sway = Mth.sin(ageInTicks * 0.1F) * 0.12F;
 
         ps.pushPose();
-        ps.translate(side * 0.38F, -0.75F * s + 0.03F, 0.0F);
+        // сидить на верхній грані плеча, трохи вище, щоб не тонути в руці
+        ps.translate(side * (0.40F + module.characterOffsetX()), -0.75F * s - 0.03F + module.characterOffsetY(),
+                module.characterOffsetZ());
         ps.mulPose(Axis.YP.rotationDegrees(side * -20.0F));
         ps.scale(s, s, s);
 
         // базова поза (скидається щокадру, бо модель спільна для всіх персонажів)
-        steve.setAllVisible(true);
+        styleVisibility(steve, name);
         steve.head.yRot = netHeadYaw * DEG_TO_RAD * 0.4F;
         steve.head.xRot = headPitch * DEG_TO_RAD * 0.4F;
         steve.head.zRot = 0.0F;
@@ -247,24 +266,49 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
         ps.popPose();
     }
 
-    /** Хвостики, дрилі, котячі вушка та оселедець. Координати в пікселях відносно голови (1 піксель = 1/16 блока). */
+    /** Для власних скінів вимикаємо зовнішній шар голови: волосся малюється блоками. */
+    static void styleVisibility(PlayerModel<?> model, String name) {
+        model.setAllVisible(true);
+        model.hat.visible = name.equals("Steve");
+    }
+
+    private static int hairColor(String name) {
+        return switch (name) {
+            case "Tsundere" -> HAIR_TSUNDERE;
+            case "Teto" -> HAIR_TETO;
+            case "Femboy" -> HAIR_FEMBOY;
+            default -> HAIR_COSSACK;
+        };
+    }
+
+    /**
+     * Зачіска з блоків (шапка, потилиця, виски, чубчик), хвостики, дрилі, котячі вушка та оселедець.
+     * Координати в пікселях відносно голови (куб голови: x,z від -4 до 4, y від -8 до 0; 1 піксель = 1/16 блока).
+     */
     static void renderHairExtras(PoseStack.Pose pose, VertexConsumer vc, String name, int light) {
+        int hair = hairColor(name);
+        box(vc, pose, 0.0F, -8.55F, 0.0F, 8.8F, 1.3F, 8.8F, hair, light);
+        box(vc, pose, 0.0F, -3.9F, 4.2F, 8.8F, 8.6F, 1.4F, hair, light);
+        box(vc, pose, 0.0F, -7.3F, -4.2F, 8.8F, 1.8F, 1.0F, hair, light);
+        box(vc, pose, 4.2F, -5.7F, 0.6F, 1.0F, 4.6F, 7.0F, hair, light);
+        box(vc, pose, -4.2F, -5.7F, 0.6F, 1.0F, 4.6F, 7.0F, hair, light);
+
         for (int i = 0; i < 2; i++) {
             float sx = i == 0 ? 1.0F : -1.0F;
             if (name.equals("Tsundere")) {
-                box(vc, pose, sx * 5.0F, -7.6F, 1.0F, 2.6F, 2.0F, 2.6F, RIBBON_RED, light);
-                box(vc, pose, sx * 5.2F, -3.6F, 1.0F, 2.2F, 7.0F, 2.2F, HAIR_TSUNDERE, light);
-                box(vc, pose, sx * 5.2F, 1.4F, 1.2F, 2.0F, 4.0F, 2.0F, HAIR_TSUNDERE, light);
-                box(vc, pose, sx * 5.2F, 4.4F, 1.2F, 1.5F, 2.2F, 1.5F, HAIR_TSUNDERE_TIP, light);
+                box(vc, pose, sx * 5.0F, -7.2F, 1.5F, 2.6F, 2.0F, 2.6F, RIBBON_RED, light);
+                box(vc, pose, sx * 5.4F, -3.2F, 1.8F, 2.2F, 7.0F, 2.2F, HAIR_TSUNDERE, light);
+                box(vc, pose, sx * 5.4F, 1.8F, 1.8F, 2.0F, 4.0F, 2.0F, HAIR_TSUNDERE, light);
+                box(vc, pose, sx * 5.4F, 4.8F, 1.8F, 1.5F, 2.2F, 1.5F, HAIR_TSUNDERE_TIP, light);
             } else if (name.equals("Teto")) {
-                box(vc, pose, sx * 5.5F, -5.0F, 1.0F, 3.2F, 4.0F, 3.2F, HAIR_TETO, light);
-                box(vc, pose, sx * 5.9F, -1.0F, 1.2F, 2.8F, 4.0F, 2.8F, HAIR_TETO_DARK, light);
-                box(vc, pose, sx * 6.2F, 3.0F, 1.4F, 2.2F, 4.0F, 2.2F, HAIR_TETO, light);
-                box(vc, pose, sx * 6.4F, 6.0F, 1.5F, 1.6F, 3.0F, 1.6F, HAIR_TETO_DARK, light);
+                box(vc, pose, sx * 5.6F, -4.6F, 1.5F, 3.2F, 4.0F, 3.2F, HAIR_TETO, light);
+                box(vc, pose, sx * 6.0F, -0.6F, 1.7F, 2.8F, 4.0F, 2.8F, HAIR_TETO_DARK, light);
+                box(vc, pose, sx * 6.3F, 3.4F, 1.9F, 2.2F, 4.0F, 2.2F, HAIR_TETO, light);
+                box(vc, pose, sx * 6.5F, 6.4F, 2.0F, 1.6F, 3.0F, 1.6F, HAIR_TETO_DARK, light);
             } else if (name.equals("Femboy")) {
-                box(vc, pose, sx * 2.6F, -9.3F, -0.5F, 2.8F, 2.6F, 1.2F, HAIR_FEMBOY, light);
-                box(vc, pose, sx * 2.6F, -11.1F, -0.5F, 1.6F, 1.4F, 1.0F, HAIR_FEMBOY, light);
-                box(vc, pose, sx * 2.6F, -9.2F, -1.2F, 1.4F, 1.5F, 0.4F, EAR_PINK, light);
+                box(vc, pose, sx * 2.6F, -10.0F, -0.5F, 2.8F, 2.4F, 1.2F, HAIR_FEMBOY, light);
+                box(vc, pose, sx * 2.6F, -11.6F, -0.5F, 1.6F, 1.4F, 1.0F, HAIR_FEMBOY, light);
+                box(vc, pose, sx * 2.6F, -9.9F, -1.2F, 1.4F, 1.5F, 0.4F, EAR_PINK, light);
             }
         }
         if (name.equals("Cossack")) {
@@ -274,7 +318,7 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
 
     /** Оселедець козака: чуб на тімені та пасмо, що спадає вбік. */
     private static void renderCossackExtras(PoseStack.Pose pose, VertexConsumer vc, int light) {
-        box(vc, pose, 0.0F, -8.8F, 0.5F, 2.4F, 1.6F, 2.4F, HAIR_COSSACK, light);
+        box(vc, pose, 0.0F, -9.8F, 0.5F, 2.4F, 1.8F, 2.4F, HAIR_COSSACK, light);
         box(vc, pose, 3.4F, -7.2F, -0.2F, 1.3F, 3.0F, 1.3F, HAIR_COSSACK, light);
         box(vc, pose, 3.8F, -4.6F, -0.2F, 1.1F, 3.0F, 1.1F, HAIR_COSSACK, light);
         box(vc, pose, 4.0F, -2.2F, -0.2F, 0.9F, 2.2F, 0.9F, HAIR_COSSACK, light);
@@ -330,7 +374,7 @@ public final class CompanionLayer extends RenderLayer<AbstractClientPlayer, Play
         VertexConsumer vc = buffer.getBuffer(RenderType.entityCutoutNoCull(WHITE_TEXTURE));
         PoseStack.Pose pose = ps.last();
         octahedron(vc, pose.pose(), pose.normal(), 0.0F, 0.0F, 0.0F, 0.07F, 0.12F, r, g, b, LightTexture.FULL_BRIGHT);
-        for (int k = 0; k < 3; k++) {
+        for (int k = 0; k < (Quality.low() ? 0 : 3); k++) {
             float angle = ageInTicks * 0.12F + k * Mth.TWO_PI / 3.0F;
             octahedron(vc, pose.pose(), pose.normal(), Mth.cos(angle) * 0.17F, Mth.sin(ageInTicks * 0.15F + k) * 0.05F,
                     Mth.sin(angle) * 0.17F, 0.025F, 0.04F, r, g, b, LightTexture.FULL_BRIGHT);

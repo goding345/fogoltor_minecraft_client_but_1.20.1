@@ -8,9 +8,11 @@ import net.minecraft.client.player.LocalPlayer;
 
 import java.util.Locale;
 
+/** Координати та напрямок. Текст оновлюється 20 разів за секунду, а не щокадру. */
 public final class CoordinatesModule extends Module {
     private final NumberSetting decimals = add(new NumberSetting("Decimals", 1, 0, 2, 1));
     private final BooleanSetting direction = add(new BooleanSetting("Direction", true));
+    private String text;
 
     public CoordinatesModule() {
         super("Coordinates", "Shows XYZ and facing direction", Category.HUD);
@@ -22,18 +24,20 @@ public final class CoordinatesModule extends Module {
     }
 
     @Override
-    public String getHudText() {
+    public void onTick() {
         LocalPlayer player = mc.player;
-        if (player == null) {
-            return null;
-        }
         String part = "%." + decimals.getInt() + "f";
-        String text = String.format(Locale.ROOT, "XYZ: " + part + " " + part + " " + part,
+        String result = String.format(Locale.ROOT, "XYZ: " + part + " " + part + " " + part,
                 player.getX(), player.getY(), player.getZ());
         if (direction.isEnabled()) {
             String facing = player.getDirection().getName();
-            text += " (" + Character.toUpperCase(facing.charAt(0)) + facing.substring(1) + ")";
+            result += " (" + Character.toUpperCase(facing.charAt(0)) + facing.substring(1) + ")";
         }
+        text = result;
+    }
+
+    @Override
+    public String getHudText() {
         return text;
     }
 }

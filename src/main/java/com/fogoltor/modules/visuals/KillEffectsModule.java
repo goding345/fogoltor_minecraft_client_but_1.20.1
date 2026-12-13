@@ -1,6 +1,7 @@
 package com.fogoltor.modules.visuals;
 
 import com.fogoltor.core.Fogoltor;
+import com.fogoltor.core.Quality;
 import com.fogoltor.gui.Draw;
 import com.fogoltor.gui.Theme;
 import com.fogoltor.module.Category;
@@ -186,7 +187,7 @@ public final class KillEffectsModule extends Module {
 
     private void spawn(String mode, double x, double y, double z, float height) {
         RandomSource random = mc.level.random;
-        int n = amount.getInt();
+        int n = Math.max(6, Math.round(amount.getInt() * Quality.scale()));
         double cy = y + height * 0.5;
         switch (mode) {
             case "Soul Rise" -> {
@@ -266,7 +267,7 @@ public final class KillEffectsModule extends Module {
                 continue;
             }
             if (s.mode.equals("ring")) {
-                int points = 36;
+                int points = Quality.low() ? 18 : 36;
                 for (int k = 0; k < points; k++) {
                     double angle = k * Math.PI * 2.0 / points;
                     particle(ParticleTypes.END_ROD, s.x, s.y, s.z, Math.cos(angle) * 0.16, 0.01, Math.sin(angle) * 0.16);

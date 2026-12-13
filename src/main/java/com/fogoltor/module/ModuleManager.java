@@ -24,6 +24,7 @@ import com.fogoltor.modules.visuals.KillEffectsModule;
 import com.fogoltor.modules.visuals.ViewModelModule;
 import com.fogoltor.modules.visuals.VignetteModule;
 import com.fogoltor.modules.visuals.ZoomModule;
+import com.fogoltor.modules.world.FastPlaceModule;
 import com.fogoltor.modules.world.FogColorModule;
 import com.fogoltor.modules.world.TimeChangerModule;
 import com.fogoltor.modules.world.WeatherChangerModule;
@@ -77,6 +78,7 @@ public final class ModuleManager {
         register(new TimeChangerModule());
         register(new WeatherChangerModule());
         register(new FogColorModule());
+        register(new FastPlaceModule());
         // Client
         register(new InterfaceModule());
         register(new ChatTimestampsModule());

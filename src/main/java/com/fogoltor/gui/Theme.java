@@ -21,8 +21,13 @@ public final class Theme {
     private Theme() {
     }
 
+    private static InterfaceModule cachedUi;
+
     private static InterfaceModule ui() {
-        return Fogoltor.getInstance().getModules().get(InterfaceModule.class);
+        if (cachedUi == null) {
+            cachedUi = Fogoltor.getInstance().getModules().get(InterfaceModule.class);
+        }
+        return cachedUi;
     }
 
     /** ARGB з RGB та прозорістю 0..1 (з урахуванням alphaMul). */

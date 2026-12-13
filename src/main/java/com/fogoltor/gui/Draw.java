@@ -1,16 +1,41 @@
 package com.fogoltor.gui;
 
+import com.fogoltor.core.Quality;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.gui.GuiGraphics;
 
-/** Прості примітиви: заокруглені прямокутники, текст, градієнтні смуги. */
+import java.util.HashMap;
+import java.util.Map;
+
+/** Прості примітиви: заокруглені прямокутники, текст, градієнтні смуги (з кешами для швидкості). */
 public final class Draw {
+    private static final int MAX_CACHED_RADIUS = 16;
+    private static final int[][] INSETS = new int[MAX_CACHED_RADIUS + 1][];
+    private static final Map<String, Integer> WIDTHS = new HashMap<>();
+
     private Draw() {
     }
 
     /** Колір смуги в точці t (0..1). */
     public interface ColorAt {
         int at(float t);
+    }
+
+    /** Відступи рядків заокруглення для радіуса (обчислюються один раз). */
+    private static int[] insets(int r) {
+        int[] cached = r <= MAX_CACHED_RADIUS ? INSETS[r] : null;
+        if (cached != null) {
+            return cached;
+        }
+        int[] result = new int[r];
+        for (int i = 0; i < r; i++) {
+            double dy = r - i - 0.5;
+            result[i] = (int) Math.round(r - Math.sqrt(r * r - dy * dy));
+        }
+        if (r <= MAX_CACHED_RADIUS) {
+            INSETS[r] = result;
+        }
+        return result;
     }
 
     public static void rect(GuiGraphics g, int x, int y, int w, int h, int argb) {
@@ -23,17 +48,35 @@ public final class Draw {
             rect(g, x, y, w, h, argb);
             return;
         }
+        int[] in = insets(r);
         g.fill(x, y + r, x + w, y + h - r, argb);
         for (int i = 0; i < r; i++) {
-            double dy = r - i - 0.5;
-            int inset = (int) Math.round(r - Math.sqrt(r * r - dy * dy));
-            g.fill(x + inset, y + i, x + w - inset, y + i + 1, argb);
-            g.fill(x + inset, y + h - i - 1, x + w - inset, y + h - i, argb);
+            g.fill(x + in[i], y + i, x + w - in[i], y + i + 1, argb);
+            g.fill(x + in[i], y + h - i - 1, x + w - in[i], y + h - i, argb);
         }
     }
 
+    /** Заокруглення для HUD: при низькій якості малює звичайний прямокутник (набагато менше викликів). */
+    public static void hudRound(GuiGraphics g, int x, int y, int w, int h, int radius, int argb) {
+        if (Quality.low()) {
+            rect(g, x, y, w, h, argb);
+        } else {
+            round(g, x, y, w, h, radius, argb);
+        }
+    }
+
+    /** Ширина тексту з кешем (вимірювання шрифту щокадру коштує дорого). */
     public static int width(String text) {
-        return Minecraft.getInstance().font.width(text);
+        Integer cached = WIDTHS.get(text);
+        if (cached != null) {
+            return cached;
+        }
+        int w = Minecraft.getInstance().font.width(text);
+        if (WIDTHS.size() > 1024) {
+            WIDTHS.clear();
+        }
+        WIDTHS.put(text, w);
+        return w;
     }
 
     public static void text(GuiGraphics g, String text, int x, int y, int argb) {
@@ -57,15 +100,16 @@ public final class Draw {
         }
     }
 
-    /** М'яке світіння по краях екрана. */
+    /** М'яке світіння по краях екрана; крок смуг росте при низькій якості. */
     public static void edgeGlow(GuiGraphics g, int width, int height, int rgb, float alpha, int size) {
+        int step = Quality.low() ? 8 : (Quality.medium() ? 4 : 2);
         g.fillGradient(0, 0, width, size, Theme.col(rgb, alpha), Theme.col(rgb, 0.0F));
         g.fillGradient(0, height - size, width, height, Theme.col(rgb, 0.0F), Theme.col(rgb, alpha));
-        for (int i = 0; i < size; i += 2) {
+        for (int i = 0; i < size; i += step) {
             float t = 1.0F - i / (float) size;
             int c = Theme.col(rgb, alpha * t * t);
-            g.fill(i, 0, i + 2, height, c);
-            g.fill(width - i - 2, 0, width - i, height, c);
+            g.fill(i, 0, i + step, height, c);
+            g.fill(width - i - step, 0, width - i, height, c);
         }
     }
 }

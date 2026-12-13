@@ -1,6 +1,6 @@
 package com.fogoltor.core;
 
-/** Власний лічильник FPS: рахує кадри HUD за секунду. */
+/** Власний лічильник FPS: рахує кадри за секунду та передає значення в Quality. */
 public final class FpsTracker {
     private static int frames;
     private static int fps;
@@ -16,6 +16,7 @@ public final class FpsTracker {
             fps = frames;
             frames = 0;
             windowStart = now;
+            Quality.onFps(fps);
         }
     }
 

@@ -28,8 +28,8 @@ public final class PotionHudModule extends Module {
             }
             String time = formatDuration(effect.getDuration());
             int w = Draw.width(name) + Draw.width(time) + 28;
-            Draw.round(g, x, y, w, 16, 4, Theme.col(0x000000, 0.5F));
-            Draw.round(g, x + 5, y + 5, 6, 6, 3, Theme.col(effect.getEffect().getColor(), 1.0F));
+            Draw.hudRound(g, x, y, w, 16, 4, Theme.col(0x000000, 0.5F));
+            Draw.hudRound(g, x + 5, y + 5, 6, 6, 3, Theme.col(effect.getEffect().getColor(), 1.0F));
             Draw.textShadow(g, name, x + 16, y + 4, Theme.col(Theme.TEXT, 1.0F));
             Draw.textShadow(g, time, x + w - Draw.width(time) - 6, y + 4, Theme.col(Theme.MUTED, 1.0F));
             y += 19;
@@ -41,6 +41,7 @@ public final class PotionHudModule extends Module {
             return "inf";
         }
         int seconds = ticks / 20;
-        return (seconds / 60) + ":" + String.format("%02d", seconds % 60);
+        int rest = seconds % 60;
+        return (seconds / 60) + ":" + (rest < 10 ? "0" : "") + rest;
     }
 }

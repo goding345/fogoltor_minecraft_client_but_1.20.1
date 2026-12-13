@@ -30,7 +30,7 @@ public final class ArmorHudModule extends Module {
                 continue;
             }
             int rowY = y + row * 22;
-            Draw.round(g, x - 3, rowY - 2, percent.isEnabled() ? 62 : 24, 22, 4, Theme.col(0x000000, 0.5F));
+            Draw.hudRound(g, x - 3, rowY - 2, percent.isEnabled() ? 62 : 24, 22, 4, Theme.col(0x000000, 0.5F));
             g.renderItem(stack, x, rowY);
             g.renderItemDecorations(mc.font, stack, x, rowY);
             if (percent.isEnabled() && stack.isDamageableItem()) {

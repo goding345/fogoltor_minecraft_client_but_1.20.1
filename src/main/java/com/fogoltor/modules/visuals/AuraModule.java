@@ -1,5 +1,6 @@
 package com.fogoltor.modules.visuals;
 
+import com.fogoltor.core.Quality;
 import com.fogoltor.module.Category;
 import com.fogoltor.module.Module;
 import com.fogoltor.setting.BooleanSetting;
@@ -57,7 +58,10 @@ public final class AuraModule extends Module {
             return;
         }
         ticks++;
-        int n = density.getInt();
+        if (Quality.low() && (ticks & 1) == 1) {
+            return;
+        }
+        int n = Math.max(1, Math.round(density.getInt() * Quality.scale()));
         ParticleOptions type = type();
         double x = player.getX();
         double y = player.getY();
